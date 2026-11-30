@@ -23,7 +23,7 @@ export interface WsAuthContext {
   headers?: HeadersInit;
   credentials?: RequestCredentials;
   debug?: boolean;
-  /** Optional WebSocket implementation for runtimes without a global (Node < 21). */
+  /** Optional WebSocket implementation for runtimes without a global `WebSocket` (Node before 22). */
   webSocketImpl?: WebSocketImpl;
 }
 
@@ -77,7 +77,7 @@ export function openWebSocket(url: string, context: WsAuthContext): WebSocket {
 
   if (!Impl) {
     throw new Error(
-      'No WebSocket implementation available. In Node < 21 pass `webSocketImpl` ' +
+      'No WebSocket implementation available: this runtime has no global `WebSocket` (Node 22 and later have one). Pass `webSocketImpl` ' +
         'in the client config (e.g. the `ws` package: `new TenxGraphClient({ ..., webSocketImpl: WebSocket })`).'
     );
   }

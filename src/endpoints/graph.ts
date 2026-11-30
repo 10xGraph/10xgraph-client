@@ -43,6 +43,8 @@ export interface GraphModelChoice {
 export interface GraphInfo {
   node_count: number;
   edge_count: number;
+  /** True when the graph is a realtime (live) agent. The server always sends it. */
+  is_realtime: boolean;
   checkpointer: boolean;
   checkpointer_type: string | null;
   publisher: boolean;

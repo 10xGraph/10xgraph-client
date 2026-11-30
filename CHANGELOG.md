@@ -31,6 +31,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `invoke()` result has top-level `thread_id` and `run_id`, the same names as on stream events (`thread_id` falls back to `meta.thread_id` on older servers; `meta` is kept).
+- `RetrievalStrategy.TEXT` (`'text'`), the text search `PgVectorStore` supports.
+- `GraphInfo.is_realtime`, which the server already sends.
+- `registerToolHandler(name, handler, options)` takes `validate` and `maxArgsBytes`, like `registerTool`.
+
+### Fixed
+
+- The `deleteFile` JSDoc follows the reach rule instead of saying only the owner can delete a file.
+- The missing-WebSocket error and the `webSocketImpl` JSDoc say Node 22 and later have a global `WebSocket` (before: Node < 21).
 
 ## [1.0.0] - 2026-11-16
 

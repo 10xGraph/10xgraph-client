@@ -309,8 +309,12 @@ export class TenxGraphClient {
    * Register only the client-side implementation of a remote tool.
    * The trusted schema must be declared in the server's 10xgraph.json.
    */
-  registerToolHandler(name: string, handler: ToolHandler): void {
-    this.registerTool({ name, handler });
+  registerToolHandler(
+    name: string,
+    handler: ToolHandler,
+    options?: Pick<ToolRegistration, 'validate' | 'maxArgsBytes'>
+  ): void {
+    this.registerTool({ name, handler, ...options });
   }
 
   /**
@@ -1207,9 +1211,10 @@ export class TenxGraphClient {
   }
 
   /**
-   * Delete a stored file. Only the file's owner can delete it.
-   * Requires the `files:delete` permission; the server returns 404 when the file
-   * does not exist or belongs to someone else.
+   * Delete a stored file.
+   * Requires the `files:delete` permission. The caller's reach (`own`, `tenant` or `all`)
+   * decides which files that covers; the server returns 404 when the file does not exist
+   * or is outside the caller's reach.
    *
    * @param fileId - The file_id returned by `uploadFile`
    * @returns DeleteFileResponse with `data.file_id` and `data.deleted`
