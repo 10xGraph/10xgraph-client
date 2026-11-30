@@ -29,6 +29,8 @@ export interface StoreMemoryRequest {
   memory_type: MemoryType;
   category: string;
   metadata?: Record<string, any>;
+  /** ISO 8601 expiry with a timezone offset (the server rejects naive times). Omit to keep the memory. */
+  expires_at?: string;
 }
 
 export interface StoreMemoryData {
@@ -52,7 +54,7 @@ export async function storeMemory(
     const url = `${context.baseUrl}/v1/store/memories`;
 
     // Prepare request body
-    const body = {
+    const body: Record<string, unknown> = {
       config: request.config || {},
       options: request.options || {},
       content: request.content,
@@ -60,6 +62,10 @@ export async function storeMemory(
       category: request.category,
       metadata: request.metadata || {},
     };
+
+    if (request.expires_at !== undefined) {
+      body.expires_at = request.expires_at;
+    }
 
     const response = await fetchWithTimeout(context, url, {
       method: 'POST',

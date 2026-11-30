@@ -16,6 +16,8 @@ export interface UpdateMemoryRequest {
   options?: Record<string, any>;
   content: string;
   metadata?: Record<string, any>;
+  /** New ISO 8601 expiry with a timezone offset. Omit to leave it unchanged. */
+  expires_at?: string;
 }
 
 export interface UpdateMemoryData {
@@ -40,12 +42,16 @@ export async function updateMemory(
     const url = `${context.baseUrl}/v1/store/memories/${encodePathSegment(request.memoryId)}`;
 
     // Prepare request body
-    const body = {
+    const body: Record<string, unknown> = {
       config: request.config || {},
       options: request.options || {},
       content: request.content,
       metadata: request.metadata || {},
     };
+
+    if (request.expires_at !== undefined) {
+      body.expires_at = request.expires_at;
+    }
 
     if (context.debug) {
       console.debug('TenxGraphClient: Request payload:', JSON.stringify(body, null, 2));
