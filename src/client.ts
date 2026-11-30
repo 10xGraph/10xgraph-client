@@ -91,6 +91,7 @@ import {
   SearchMemoryContext,
   SearchMemoryRequest,
   SearchMemoryResponse,
+  MemoryOrigin,
 } from './endpoints/searchMemory.js';
 import {
   getMemory as getMemoryEndpoint,
@@ -970,6 +971,8 @@ export class TenxGraphClient {
       config?: Record<string, any>;
       options?: Record<string, any>;
       metadata?: Record<string, any>;
+      /** New ISO 8601 expiry with a timezone offset. */
+      expires_at?: string;
       signal?: AbortSignal;
     }
   ): Promise<UpdateMemoryResponse> {
@@ -981,6 +984,7 @@ export class TenxGraphClient {
       config: options?.config,
       options: options?.options,
       metadata: options?.metadata,
+      expires_at: options?.expires_at,
     };
 
     return updateMemoryEndpoint(context, request);
@@ -1097,6 +1101,7 @@ export class TenxGraphClient {
     limit?: number;
     offset?: number;
     filters?: Filters;
+    origins?: (MemoryOrigin | null)[];
     signal?: AbortSignal;
   }): Promise<ListMemoriesResponse> {
     const context = this.createContext<ListMemoriesContext>(options);
@@ -1107,6 +1112,7 @@ export class TenxGraphClient {
       limit: options?.limit,
       offset: options?.offset,
       filters: options?.filters,
+      origins: options?.origins,
     };
 
     return listMemoriesEndpoint(context, request);

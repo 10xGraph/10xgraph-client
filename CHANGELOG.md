@@ -30,6 +30,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `MemoryOrigin` enum (`user`, `agent`, `tool`, `system`) and `TRUSTED_ORIGINS`; `MemoryResult.origin` and `expires_at`, which the server already sends on get, list and search.
+- `expires_at` (ISO 8601 with offset) on `storeMemory()` and `updateMemory()` (`options.expires_at`), and `origins` on `searchMemory()` and `listMemories()` to filter by who wrote a memory.
 - `invoke()` result has top-level `thread_id` and `run_id`, the same names as on stream events (`thread_id` falls back to `meta.thread_id` on older servers; `meta` is kept).
 - `RetrievalStrategy.TEXT` (`'text'`), the text search `PgVectorStore` supports.
 - `GraphInfo.is_realtime`, which the server already sends.

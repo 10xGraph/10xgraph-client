@@ -24,6 +24,19 @@ export enum RetrievalStrategy {
 }
 
 /**
+ * Who wrote a memory. A stored `null` means unknown (old rows, or a write without it).
+ */
+export enum MemoryOrigin {
+  USER = 'user', // The user, through the app
+  AGENT = 'agent', // The model, through the memory tool
+  TOOL = 'tool', // A tool that saved external content
+  SYSTEM = 'system', // The developer's own code, such as seeded memory
+}
+
+/** Origins a developer may treat as trusted: `origins: TRUSTED_ORIGINS`. */
+export const TRUSTED_ORIGINS: MemoryOrigin[] = [MemoryOrigin.USER, MemoryOrigin.SYSTEM];
+
+/**
  * Supported distance metrics for vector similarity
  */
 export enum DistanceMetric {
@@ -46,6 +59,8 @@ export interface SearchMemoryRequest {
   retrieval_strategy?: RetrievalStrategy;
   distance_metric?: DistanceMetric;
   max_tokens?: number;
+  /** Only memories written by these origins; `null` in the list keeps rows of unknown origin. */
+  origins?: (MemoryOrigin | null)[];
 }
 
 export interface MemoryResult {
@@ -58,6 +73,10 @@ export interface MemoryResult {
   user_id: string;
   thread_id: string;
   timestamp: string;
+  /** Who wrote the memory; `null` when unknown. */
+  origin?: MemoryOrigin | string | null;
+  /** ISO 8601 expiry, or `null` when the memory does not expire. */
+  expires_at?: string | null;
 }
 
 export interface SearchMemoryData {
@@ -92,6 +111,9 @@ export async function searchMemory(
       distance_metric: request.distance_metric || DistanceMetric.COSINE,
       max_tokens: request.max_tokens !== undefined ? request.max_tokens : 4000,
     };
+    if (request.origins !== undefined && request.origins !== null) {
+      body.origins = request.origins;
+    }
     if (request.memory_type !== undefined && request.memory_type !== null) {
       body.memory_type = request.memory_type;
     }

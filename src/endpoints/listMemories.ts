@@ -7,7 +7,7 @@ import {
   RequestContext,
   fetchWithTimeout,
 } from '../request.js';
-import { MemoryResult } from './searchMemory.js';
+import { MemoryOrigin, MemoryResult } from './searchMemory.js';
 
 export interface ListMemoriesContext extends RequestContext {}
 
@@ -19,6 +19,8 @@ export interface ListMemoriesRequest {
   offset?: number;
   /** Filter by column, e.g. `{ plan: { in: ['pro'] } }`. The server validates columns (422 on a bad filter). */
   filters?: Filters;
+  /** Only memories written by these origins; `null` in the list keeps rows of unknown origin. */
+  origins?: (MemoryOrigin | null)[];
 }
 
 export interface ListMemoriesData {
@@ -56,6 +58,9 @@ export async function listMemories(
     };
     if (request.offset !== undefined) {
       body.offset = request.offset;
+    }
+    if (request.origins !== undefined) {
+      body.origins = request.origins;
     }
     if (request.filters && Object.keys(request.filters).length > 0) {
       body.filters = request.filters;
