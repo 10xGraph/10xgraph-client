@@ -99,16 +99,18 @@ Use portable equivalents such as `ReturnType<typeof setTimeout>`.
 
 ## Releasing
 
-Maintainers only. Bump the version, tag it, and push:
+Maintainers only. Releases are published from CI with npm trusted publishing (no npm token).
 
-```bash
-npm version <patch|minor|major>
-git push --follow-tags
-```
+1. Bump the version: `npm version <version> --no-git-tag-version`.
+2. Update `CHANGELOG.md` and `RELEASE_NOTES.md`.
+3. Merge the change to `master`.
+4. Push the tag: `git tag vX.Y.Z[-rc.N] && git push origin vX.Y.Z[-rc.N]`.
+5. Approve the `npm` environment when the release workflow waits for it.
 
 The release workflow runs the full CI suite against the tag, refuses to proceed if the tag
-does not match `package.json`, and creates the GitHub release. Publishing to npm is a
-deliberate manual `npm publish`.
+does not match `package.json`, builds the tarball with an SBOM and build provenance, publishes
+it to npm after approval, and creates the GitHub release. A release candidate (a version with
+`-rc.N`) is published to the `next` dist-tag and never becomes `latest`.
 
 ## License
 

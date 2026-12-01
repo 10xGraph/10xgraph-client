@@ -26,7 +26,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [1.1.0] - Unreleased
+## [1.1.0-rc.1] - 2026-12-01
 
 ### Added
 
@@ -36,6 +36,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `RetrievalStrategy.TEXT` (`'text'`), the text search `PgVectorStore` supports.
 - `GraphInfo.is_realtime`, which the server already sends.
 - `registerToolHandler(name, handler, options)` takes `validate` and `maxArgsBytes`, like `registerTool`.
+
+### Changed
+
+- Releases are published from CI with npm trusted publishing and provenance (no npm token). The GitHub release carries an SBOM and a build provenance attestation.
 
 ### Fixed
 
@@ -541,7 +545,8 @@ Initial entry in this changelog. Releases before `0.2.0` were not tracked here.
 - Added the realtime audio client (`client.realtime(...)` returning `RealtimeSession`).
 - Added dual ESM/CJS exports.
 
-[Unreleased]: https://github.com/10xGraph/10xgraph-client/compare/v1.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/10xGraph/10xgraph-client/compare/v1.1.0-rc.1...HEAD
+[1.1.0-rc.1]: https://github.com/10xGraph/10xgraph-client/compare/v1.0.0...v1.1.0-rc.1
 [1.0.0-rc.1]: https://github.com/10xGraph/10xgraph-client/compare/v0.6.0...v1.0.0-rc.1
 [0.6.0]: https://github.com/10xGraph/10xgraph-client/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/10xHub/agentflow-client/compare/v0.4.0...v0.5.0
