@@ -1,0 +1,8 @@
+# zizmor settings for this repository.
+rules:
+  adhoc-packages:
+    # Both steps install the tarball the same job just built (smoke test and SBOM), not a
+    # package from the registry.
+    ignore:
+      - ci.yml:133
+      - release.yml:77
