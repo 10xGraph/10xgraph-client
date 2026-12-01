@@ -77,7 +77,7 @@ jobs:
           npm install --omit=dev "$GITHUB_WORKSPACE"/10xgraph-client-*.tgz
 
       - name: Generate the SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: ${{ runner.temp }}/sbom-env
           format: spdx-json
@@ -103,7 +103,7 @@ jobs:
             > "dist-sbom/10xgraph-client-${VERSION}.intoto.jsonl"
 
       - name: Upload the build
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: |
@@ -140,7 +140,7 @@ jobs:
           if (!ok) { console.error('::error::npm ' + process.argv[1] + ' is older than 11.5.1, trusted publishing needs 11.5.1 or newer.'); process.exit(1); }
           " "$(npm --version)"
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: build-output/
@@ -166,7 +166,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: build-output/
