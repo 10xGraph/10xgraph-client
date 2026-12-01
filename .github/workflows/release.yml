@@ -1,39 +1,58 @@
 name: Release
 
-# Triggered by a version tag matching package.json, e.g.:
-#   npm version 0.3.0 && git push --follow-tags
+# Runs only when a version tag is pushed. Nothing here runs on a merge to master, and there is no
+# manual trigger.
+#
+# Release: push a tag that matches package.json, for example
+#   git tag v1.1.0-rc.1 && git push origin v1.1.0-rc.1
+# CI runs against the tag, the build runs, then "publish-npm" waits for approval in the `npm`
+# environment (only its required reviewers can approve). It publishes with npm trusted publishing
+# (OIDC, no token); a pre-release tag goes to the `next` dist-tag. After it publishes,
+# "github-release" creates the GitHub release (a pre-release for a tag with a `-`).
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   # Never release untested code: run the whole CI workflow against the tag first.
   ci:
+    name: CI
     uses: ./.github/workflows/ci.yml
-    secrets: inherit
+    permissions:
+      contents: read
 
   build:
-    name: Verify tag and build
+    name: Build, SBOM and provenance
     needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # build provenance attestation
+      attestations: write # build provenance attestation
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: '20'
-          cache: npm
-          registry-url: https://registry.npmjs.org
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false # the build is published, so no cache it could be poisoned by
 
       - run: npm ci
 
-      - name: Verify tag matches package.json version
+      - name: Check the tag matches the package.json version
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
+          TAG="${REF_NAME#v}"
           PKG=$(node -p "require('./package.json').version")
           echo "Tag version:     $TAG"
           echo "Package version: $PKG"
@@ -48,49 +67,123 @@ jobs:
       - name: Pack
         run: npm pack
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: npm-tarball
-          path: '*.tgz'
+      # The SBOM lists what a plain `npm install 10xgraph-client` brings in: the tarball is
+      # installed in a clean directory (production dependencies only) and that directory is scanned.
+      - name: Install the tarball for the SBOM
+        run: |
+          mkdir -p dist-sbom "$RUNNER_TEMP/sbom-env"
+          cd "$RUNNER_TEMP/sbom-env"
+          npm init -y > /dev/null
+          npm install --omit=dev "$GITHUB_WORKSPACE"/10xgraph-client-*.tgz
 
-  github-release:
-    name: Create GitHub release
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: ${{ runner.temp }}/sbom-env
+          format: spdx-json
+          output-file: dist-sbom/10xgraph-client.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 10xgraph-client-*.tgz
+
+      # The attestation is also attached to the GitHub release as a single-line `.intoto.jsonl`
+      # asset, the name OpenSSF Scorecard looks for when it checks signed releases.
+      - name: Keep the provenance bundle for the release
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-sbom
+          node -e "const fs=require('fs');process.stdout.write(JSON.stringify(JSON.parse(fs.readFileSync(process.argv[1],'utf8')))+'\n')" "$BUNDLE_PATH" \
+            > "dist-sbom/10xgraph-client-${VERSION}.intoto.jsonl"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist
+          path: |
+            10xgraph-client-*.tgz
+            dist-sbom/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-npm:
+    name: Publish to npm
     needs: build
     runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/10xgraph-client
     permissions:
-      contents: write
+      id-token: write # npm trusted publishing (OIDC) and provenance
+      contents: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          name: npm-tarball
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
-      - uses: softprops/action-gh-release@v2
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - name: Check the npm version
+        run: |
+          node -e "
+          const v = process.argv[1].split('.').map(Number);
+          const need = [11, 5, 1];
+          const ok = v[0] !== need[0] ? v[0] > need[0] : v[1] !== need[1] ? v[1] > need[1] : v[2] >= need[2];
+          console.log('npm', process.argv[1]);
+          if (!ok) { console.error('::error::npm ' + process.argv[1] + ' is older than 11.5.1, trusted publishing needs 11.5.1 or newer.'); process.exit(1); }
+          " "$(npm --version)"
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          generate_release_notes: true
-          files: '*.tgz'
-          fail_on_unmatched_files: true
-          prerelease: ${{ contains(github.ref_name, 'rc') }}
+          name: dist
+          path: build-output/
 
-  # Publishing to npm stays a deliberate manual step (`npm publish`), matching how
-  # the Python packages are released. Pre-releases (rc) must be published with
-  # `npm publish --tag next` so they do not become `latest`.
-  # Uncomment to automate it, and set NPM_TOKEN.
-  #
-  # publish:
-  #   needs: github-release
-  #   runs-on: ubuntu-latest
-  #   permissions:
-  #     contents: read
-  #     id-token: write   # required for provenance
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: '20'
-  #         cache: npm
-  #         registry-url: https://registry.npmjs.org
-  #     - run: npm ci
-  #     - run: npm run build
-  #     - run: npm publish
-  #       env:
-  #         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          VERSION="${REF_NAME#v}"
+          TAG_ARG=""
+          case "$VERSION" in *-*) TAG_ARG="--tag next" ;; esac
+          # shellcheck disable=SC2086
+          npm publish "./build-output/10xgraph-client-${VERSION}.tgz" --access public $TAG_ARG
+
+  github-release:
+    name: GitHub release
+    needs: publish-npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dist
+          path: build-output/
+
+      # RELEASE_NOTES.md is the release text; GitHub appends the merged-PR list below it.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          PRERELEASE=""
+          case "$TAG" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --notes-file RELEASE_NOTES.md \
+            --generate-notes \
+            --verify-tag \
+            $PRERELEASE \
+            build-output/*.tgz build-output/dist-sbom/*
