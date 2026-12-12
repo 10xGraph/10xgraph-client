@@ -20,6 +20,12 @@ export interface GraphEdge {
   target: string;
 }
 
+/** A conditional route whose destination is resolved at runtime. */
+export interface GraphConditionalEdge {
+  source: string;
+  targets_known: boolean;
+}
+
 /** Live (realtime) init options the server honors. */
 export interface GraphRealtimeOptions {
   /** Init-frame keys applied from the client (subset of voice, modalities, vad, system_prompt). */
@@ -66,6 +72,8 @@ export interface GraphData {
   info: GraphInfo;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  /** Older servers can omit this field. The graph endpoint defaults it to an empty array. */
+  conditional_edges?: GraphConditionalEdge[];
 }
 
 export interface GraphResponse {
@@ -100,6 +108,7 @@ export async function graph(context: GraphContext): Promise<GraphResponse> {
     }
 
     const data: GraphResponse = await response.json();
+    data.data.conditional_edges ??= [];
 
     if (context.debug) {
       console.info('TenxGraphClient: Graph fetch successful', data);
