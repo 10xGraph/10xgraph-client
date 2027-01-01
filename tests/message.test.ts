@@ -525,3 +525,15 @@ describe('Message Classes Unit Tests', () => {
     });
   });
 });
+
+it.each([
+  ['IMAGE/PNG', 'image'],
+  [' Audio/WAV ', 'audio'],
+  ['Video/MP4', 'video'],
+])('classifies the file MIME type %s as %s', (mimeType, expected) => {
+  const message = Message.withFile('Attachment', 'file-123', mimeType);
+  expect(message.content[1]).toMatchObject({
+    type: expected,
+    media: { file_id: 'file-123', mime_type: mimeType },
+  });
+});

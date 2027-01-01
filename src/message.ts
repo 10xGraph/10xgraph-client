@@ -401,9 +401,10 @@ export class Message {
     role: 'user' | 'assistant' | 'system' = 'user'
   ): Message {
     const media = new MediaRef('file_id', undefined, fileId, undefined, mimeType);
-    const isImage = mimeType?.startsWith('image/');
-    const isAudio = mimeType?.startsWith('audio/');
-    const isVideo = mimeType?.startsWith('video/');
+    const mediaType = mimeType?.trim().toLowerCase();
+    const isImage = mediaType?.startsWith('image/');
+    const isAudio = mediaType?.startsWith('audio/');
+    const isVideo = mediaType?.startsWith('video/');
 
     let block: ContentBlock;
     if (isImage) {
