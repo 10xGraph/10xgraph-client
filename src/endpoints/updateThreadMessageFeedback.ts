@@ -1,5 +1,6 @@
 import { ResponseMetadata } from './metadata.js';
 import { ThreadMessageData } from './threadMessage.js';
+import { hydrateMessage } from '../message.js';
 import { createErrorFromResponse } from '../errors.js';
 import {
   buildHeaders,
@@ -65,6 +66,7 @@ export async function updateThreadMessageFeedback(
     }
 
     const data: UpdateThreadMessageFeedbackResponse = await response.json();
+    if (data?.data) data.data = hydrateMessage(data.data);
 
     if (context.debug) {
       console.info('TenxGraphClient: Thread message feedback updated successfully', data);
