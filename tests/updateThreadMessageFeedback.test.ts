@@ -6,6 +6,7 @@ import type {
   UpdateThreadMessageFeedbackResponse,
 } from '../src/endpoints/updateThreadMessageFeedback';
 import { TenxGraphClient } from '../src/client';
+import { Message } from '../src/message';
 
 // Mock fetch globally
 const fetchMock = vi.fn();
@@ -59,6 +60,8 @@ describe('Update Thread Message Feedback Endpoint Tests', () => {
       const result = await updateThreadMessageFeedback(mockContext, mockRequest);
 
       expect(result).toEqual(mockResponse);
+      expect(result.data).toBeInstanceOf(Message);
+      expect(result.data.text()).toBe('Hello');
     });
 
     it('should PUT the feedback body to the message URL', async () => {

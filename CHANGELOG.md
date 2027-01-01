@@ -26,6 +26,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Feedback updates hydrate the returned message, matching the message retrieval endpoint.
+
 ## [1.1.0-rc.1] - 2026-12-01
 
 ### Added
