@@ -26,6 +26,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- `Message.withFile()` recognises image, audio, and video MIME types regardless of letter case.
+
 ## [1.1.0-rc.1] - 2026-12-01
 
 ### Added
